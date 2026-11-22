@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #f3f6f1;
+  --surface: #ffffff;
+  --ink: #1c2a22;
+  --muted: #5f6f66;
+  --line: #d5e0d8;
+  --moss-50: #f2f7f3;
+  --moss-100: #e1efe5;
+  --moss-200: #c5ddcb;
+  --moss-300: #9bc4a7;
+  --moss-500: #4f8a63;
+  --moss-600: #3d7351;
+  --moss-700: #2f5c41;
+  --moss-800: #274b36;
+  --moss-950: #14261c;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 90% 60% at 10% -10%, #d9eadc 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, #e8f0e4 0%, transparent 45%),
+    linear-gradient(180deg, #f7faf6 0%, #eef3ec 100%);
+  min-height: 100dvh;
+}
+
+@layer utilities {
+  .animate-rise {
+    animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

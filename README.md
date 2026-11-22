@@ -1,40 +1,38 @@
 # FinanceCoach
 
-An iOS app that helps you build money habits around your core values — not just budgets and numbers.
+Values-based money coaching for building habits around who you want to be with money — not just budgets and numbers.
 
-FinanceCoach walks you through a short onboarding (value → identity → first goal), then keeps you focused with a daily plan, habit streaks, and a simple coach prompt tied to who you say you are with money.
+This repo includes:
 
-## Requirements
+- A **web app** (Next.js) you can run in the browser
+- An **iOS app** (SwiftUI + SwiftData) under `FinanceCoach/`
 
-- macOS with Xcode 15 or later
-- iOS 17.0+ (SwiftData)
+Both share the same flow: pick a core value, write an identity statement, set a first goal, then use Home / Habits / Coach to stay on track.
 
-## Open & run
+## Web app
 
-1. Open `FinanceCoach.xcodeproj` in Xcode.
-2. Select an iPhone simulator (or a connected device).
-3. Press **Run** (⌘R).
+### Requirements
 
-If you use a physical device, set your **Team** under the FinanceCoach target → Signing & Capabilities.
+- Node.js 20+
 
-## What’s inside
+### Run locally
 
-| Area | What it does |
-|------|----------------|
-| **Onboarding** | Pick a core value (Security, Freedom, Generosity, Growth), write an identity statement (“I am someone who…”), and create your first goal. |
-| **Home** | Identity reminder, goal progress, and the next micro-action for each goal. Tap a goal to add money or edit your if-then plan. |
-| **Habits** | Check off daily money habits and track streaks. |
-| **Coach** | One focused message linking your identity to today’s next action. |
-
-## Project layout
-
-```
-FinanceCoach/
-├── FinanceCoachApp.swift      # App entry + SwiftData container
-├── Models/                    # UserProfile, FinanceGoal, MoneyHabit, enums
-├── Views/                     # Onboarding, tabs, dashboard, habits, coach
-└── Assets.xcassets
-FinanceCoach.xcodeproj/
+```bash
+npm install
+npm run dev
 ```
 
-Data is stored on-device with **SwiftData** (`UserProfile`, `FinanceGoal`, `MoneyHabit`).
+Open [http://localhost:3847](http://localhost:3847).
+
+Progress is stored in your browser (`localStorage`). Clearing site data resets onboarding.
+
+### What you can do
+
+1. **Onboarding** — choose Security / Freedom / Generosity / Growth, write “I am someone who…”, create a first goal.
+2. **Home** — see your identity, goal progress, and next micro-action; open a goal to add money or edit your if-then plan.
+3. **Habits** — check off daily money habits and track streaks.
+4. **Coach** — one focused prompt linking your identity to today’s next action.
+
+## iOS app
+
+Open `FinanceCoach.xcodeproj` in Xcode 15+ (iOS 17+) and run on a simulator or device. Data is stored on-device with SwiftData.

@@ -176,14 +176,14 @@ export function SettingsDrawer({
             </h3>
             <p className="text-sm text-muted">
               Leave blank to use the preview stub at <code>/api/coach</code>.
-              Live Worker (when available):{" "}
-              <code>https://financecoach-coach.romantic-roof.workers.dev</code>
+              If a saved Worker URL fails, Coach retries <code>/api/coach</code>{" "}
+              before the offline template.
             </p>
             <Input
               type="url"
               value={coachApiUrl}
               onChange={(e) => setCoachApiUrl(e.target.value)}
-              placeholder="https://financecoach-coach.romantic-roof.workers.dev"
+              placeholder="https://financecoach-api.your-subdomain.workers.dev"
             />
             <Input
               type="password"

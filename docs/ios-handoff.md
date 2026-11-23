@@ -2,8 +2,8 @@
 
 Repo: `roderick-broussard/finance-coach`  
 Browser store key: **`financecoach-v1`**  
-Live Coach Worker (temporary / claimable preview host):  
-`https://financecoach-coach.romantic-roof.workers.dev`
+Default Coach path on web: **`POST /api/coach`** (preview stub).  
+Optional Cloudflare Worker URL goes in Settings (`financecoach-api-url`); if that host fails (expired temp Workers account, bot challenge, etc.), the web client retries `/api/coach` before the offline template.
 
 This document is the contract for importing web backups into a future SwiftUI + SwiftData iOS app and for keeping Split / Coach behavior identical across platforms.
 
@@ -130,11 +130,11 @@ Amounts are rounded to cents (`round(n * 100) / 100`) on web.
 
 ### Endpoint
 
-- Production Worker host (current preview):  
-  `https://financecoach-coach.romantic-roof.workers.dev`  
-  Accepts `POST /` and (preferred package) `POST /api/coach`.
 - Local / published web preview stub (no Cloudflare required):  
   `POST /api/coach` on the Next.js app (same JSON contract).
+- Deployed Worker (`workers/coach`, name `financecoach-api`):  
+  `POST /` and `POST /api/coach` on your `*.workers.dev` (or custom) host after `wrangler deploy`.  
+  Do not rely on temporary Wrangler preview accounts for production.
 
 ### Headers
 

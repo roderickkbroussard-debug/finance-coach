@@ -63,27 +63,33 @@ export function CoachView() {
     let reply = localCoachReply(state, trimmed);
     let source: "api" | "local" = "local";
 
-    if (apiUrl && typeof navigator !== "undefined" && navigator.onLine) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12000);
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-        };
-        const clientKey = resolveCoachClientKey();
-        if (clientKey) headers["X-FinanceCoach-Key"] = clientKey;
-        const res = await fetch(apiUrl, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            question: trimmed,
-            summary,
-            snapshot: summary,
-          }),
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
-        if (res.ok) {
+    if (typeof navigator !== "undefined" && navigator.onLine) {
+      const endpoints = [apiUrl, "/api/coach"].filter(
+        (u, i, arr) => Boolean(u) && arr.indexOf(u) === i
+      );
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      const clientKey = resolveCoachClientKey();
+      if (clientKey) headers["X-FinanceCoach-Key"] = clientKey;
+      const payload = JSON.stringify({
+        question: trimmed,
+        summary,
+        snapshot: summary,
+      });
+
+      for (const endpoint of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers,
+            body: payload,
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          if (!res.ok) continue;
           const data = (await res.json()) as {
             reply?: string;
             message?: string;
@@ -92,10 +98,11 @@ export function CoachView() {
           if (text) {
             reply = text;
             source = "api";
+            break;
           }
+        } catch {
+          // try next endpoint, then local template
         }
-      } catch {
-        // keep local fallback
       }
     }
 

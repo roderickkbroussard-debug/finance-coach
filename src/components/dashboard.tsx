@@ -1,36 +1,56 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
+import { AddGoalModal } from "@/components/add-goal-modal";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useFinance } from "@/lib/store";
-import { goalProgress, type FinanceGoal } from "@/lib/types";
+import {
+  formatDaysLeft,
+  goalProgress,
+  type FinanceGoal,
+} from "@/lib/types";
 import { formatMoney } from "@/lib/utils";
 
 export function DashboardView() {
   const { state } = useFinance();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
   const selected = state.goals.find((g) => g.id === selectedId) ?? null;
 
   if (selected) {
     return (
-      <GoalDetail
-        goal={selected}
-        onBack={() => setSelectedId(null)}
-      />
+      <GoalDetail goal={selected} onBack={() => setSelectedId(null)} />
     );
   }
 
   return (
     <div className="space-y-5 animate-rise">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Your Plan</h1>
-        <p className="mt-1 text-sm text-muted">
-          Progress tied to who you are with money.
-        </p>
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl text-ink">Your Plan</h1>
+          <p className="mt-1 text-sm text-muted">
+            Progress tied to who you are with money.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowAdd(true)}
+          className="shrink-0"
+        >
+          <Plus className="h-4 w-4" />
+          New Goal
+        </Button>
       </header>
+
+      <div className="grid grid-cols-3 gap-2">
+        <BucketChip label="Personal" value={state.personalBalance} />
+        <BucketChip label="Ops" value={state.opsBalance} />
+        <BucketChip label="Tax Vault" value={state.taxVaultBalance} locked />
+      </div>
 
       {state.profile.identityStatement ? (
         <p className="rounded-2xl bg-moss-100/80 px-4 py-3 font-medium text-moss-950">
@@ -39,7 +59,7 @@ export function DashboardView() {
       ) : null}
 
       {state.goals.length === 0 ? (
-        <p className="text-muted">No goals yet. Finish onboarding to begin.</p>
+        <p className="text-muted">No goals yet. Add one to begin.</p>
       ) : (
         <ul className="space-y-3">
           {state.goals.map((goal) => (
@@ -56,12 +76,39 @@ export function DashboardView() {
                   </span>
                 </div>
                 <Progress value={goalProgress(goal) * 100} className="mb-3" />
-                <p className="text-sm text-muted">{goal.nextMicroAction}</p>
+                <div className="flex items-center justify-between gap-2 text-sm text-muted">
+                  <span className="truncate">{goal.nextMicroAction}</span>
+                  <span className="shrink-0 text-moss-800">
+                    {formatDaysLeft(goal.targetDate)}
+                  </span>
+                </div>
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      <AddGoalModal open={showAdd} onClose={() => setShowAdd(false)} />
+    </div>
+  );
+}
+
+function BucketChip({
+  label,
+  value,
+  locked,
+}: {
+  label: string;
+  value: number;
+  locked?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface px-3 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+        {label}
+        {locked ? " · Locked" : ""}
+      </p>
+      <p className="mt-1 font-display text-lg text-ink">{formatMoney(value)}</p>
     </div>
   );
 }
@@ -103,7 +150,9 @@ function GoalDetail({
 
       <header>
         <h1 className="font-display text-3xl text-ink">{goal.title}</h1>
-        <p className="mt-1 text-sm text-muted">{goal.valuesTag}</p>
+        <p className="mt-1 text-sm text-muted">
+          {goal.valuesTag} · {formatDaysLeft(goal.targetDate)}
+        </p>
       </header>
 
       <section className="space-y-3">

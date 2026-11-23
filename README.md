@@ -7,8 +7,6 @@ This repo includes:
 - A **web app** (Next.js) you can run in the browser
 - An **iOS app** (SwiftUI + SwiftData) under `FinanceCoach/`
 
-Both share the same flow: pick a core value, write an identity statement, set a first goal, then use Home / Habits / Coach to stay on track.
-
 ## Web app
 
 ### Requirements
@@ -24,15 +22,52 @@ npm run dev
 
 Open [http://localhost:3847](http://localhost:3847).
 
-Progress is stored in your browser (`localStorage`). Clearing site data resets onboarding.
+Optional live coach Worker (falls back to local prompts when unset/offline):
 
-### What you can do
+```bash
+cp .env.example .env.local
+# set VITE_COACH_API_URL=https://your-worker.example.workers.dev
+```
 
-1. **Onboarding** — choose Security / Freedom / Generosity / Growth, write “I am someone who…”, create a first goal.
-2. **Home** — see your identity, goal progress, and next micro-action; open a goal to add money or edit your if-then plan.
-3. **Habits** — check off daily money habits and track streaks.
-4. **Coach** — one focused prompt linking your identity to today’s next action.
+You can also paste the Worker URL in **Settings** (gear icon). Progress is stored in the browser under `financecoach-v1`.
+
+### Features
+
+1. **Onboarding** — value → identity → first goal (unchanged).
+2. **Home** — goals, bucket balances, **+ New Goal**, countdown on goal cards/detail.
+3. **Split** — 3-bucket payout splitter (W-2 / side-hustle / storefront) with history.
+4. **Habits** — streaks + **+ New Habit** + longest streak.
+5. **Coach** — interactive chat to Worker API with offline/local fallback + advice disclaimer.
+6. **Settings** — Export JSON, Import JSON, Export CSV ledger, Coach API URL.
+
+### Payout math
+
+| Income | Allocation |
+|--------|------------|
+| W-2 Paycheck | 100% → Personal Safe-to-Spend |
+| Side-Hustle / Storefront | Net = Gross − Direct Costs; **28% of Net** → Tax Vault (Locked); **12% of Gross** → Business Ops; remainder → Personal (or a chosen Goal) |
+
+### Coach Worker contract
+
+`POST` JSON body:
+
+```json
+{
+  "question": "string",
+  "summary": {
+    "identityValue": "Security",
+    "identityStatement": "I am someone who [redacted identity]",
+    "personalBalance": 0,
+    "opsBalance": 0,
+    "taxVaultBalance": 0,
+    "goals": [],
+    "habits": []
+  }
+}
+```
+
+Expected JSON response: `{ "reply": "..." }` (or `{ "message": "..." }`).
 
 ## iOS app
 
-Open `FinanceCoach.xcodeproj` in Xcode 15+ (iOS 17+) and run on a simulator or device. Data is stored on-device with SwiftData.
+Open `FinanceCoach.xcodeproj` in Xcode 15+ (iOS 17+) and run on a simulator or device. Export JSON from the web app when you are ready to migrate data.

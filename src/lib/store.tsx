@@ -10,17 +10,21 @@ import {
   type ReactNode,
 } from "react";
 import {
+  calculatePayoutSplit,
   createGoal,
   createHabit,
   defaultState,
   isCompletedToday,
+  normalizeState,
   type AppState,
   type CoreValueId,
   type FinanceGoal,
+  type IncomeType,
   type MoneyHabit,
+  type PayoutRecord,
 } from "./types";
 
-const STORAGE_KEY = "financecoach-v1";
+export const STORAGE_KEY = "financecoach-v1";
 
 type FinanceStore = {
   ready: boolean;
@@ -31,12 +35,28 @@ type FinanceStore = {
     goalTitle: string;
     amount: number | null;
   }) => void;
+  addGoal: (input: {
+    title: string;
+    targetAmount: number | null;
+    targetDate?: string;
+  }) => void;
+  addHabit: (input: { name: string; cue: string }) => void;
   addToGoal: (goalId: string, amount: number) => void;
   updateGoal: (
     goalId: string,
-    patch: Partial<Pick<FinanceGoal, "nextMicroAction" | "implementationIntention">>
+    patch: Partial<
+      Pick<FinanceGoal, "nextMicroAction" | "implementationIntention">
+    >
   ) => void;
   toggleHabit: (habitId: string) => void;
+  applyPayout: (input: {
+    incomeType: IncomeType;
+    grossAmount: number;
+    directCosts: number;
+    destination: "personal" | string;
+  }) => PayoutRecord | null;
+  setCoachApiUrl: (url: string) => void;
+  replaceState: (next: AppState) => void;
 };
 
 const FinanceContext = createContext<FinanceStore | null>(null);
@@ -46,7 +66,7 @@ function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) } as AppState;
+    return normalizeState(JSON.parse(raw));
   } catch {
     return defaultState();
   }
@@ -73,7 +93,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       goalTitle: string;
       amount: number | null;
     }) => {
-      setState({
+      setState((prev) => ({
+        ...prev,
         profile: {
           selectedValue: input.value,
           identityStatement: input.identity,
@@ -90,10 +111,40 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         habits: [
           createHabit("Check my next money action", "After I wake up"),
         ],
-      });
+      }));
     },
     []
   );
+
+  const addGoal = useCallback(
+    (input: {
+      title: string;
+      targetAmount: number | null;
+      targetDate?: string;
+    }) => {
+      setState((prev) => ({
+        ...prev,
+        goals: [
+          ...prev.goals,
+          createGoal(
+            input.title,
+            input.targetAmount,
+            prev.profile.selectedValue || "Growth",
+            prev.profile.identityStatement,
+            input.targetDate
+          ),
+        ],
+      }));
+    },
+    []
+  );
+
+  const addHabit = useCallback((input: { name: string; cue: string }) => {
+    setState((prev) => ({
+      ...prev,
+      habits: [...prev.habits, createHabit(input.name, input.cue)],
+    }));
+  }, []);
 
   const addToGoal = useCallback((goalId: string, amount: number) => {
     setState((prev) => ({
@@ -146,16 +197,120 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const applyPayout = useCallback(
+    (input: {
+      incomeType: IncomeType;
+      grossAmount: number;
+      directCosts: number;
+      destination: "personal" | string;
+    }): PayoutRecord | null => {
+      if (!Number.isFinite(input.grossAmount) || input.grossAmount <= 0) {
+        return null;
+      }
+      const split = calculatePayoutSplit(
+        input.incomeType,
+        input.grossAmount,
+        input.directCosts || 0
+      );
+      const recordId = crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      const directCosts =
+        input.incomeType === "w2" ? 0 : Math.max(0, input.directCosts || 0);
+
+      setState((prev) => {
+        const goal =
+          input.destination !== "personal"
+            ? prev.goals.find((g) => g.id === input.destination)
+            : undefined;
+        const record: PayoutRecord = {
+          id: recordId,
+          createdAt,
+          incomeType: input.incomeType,
+          grossAmount: input.grossAmount,
+          directCosts,
+          personal: split.personal,
+          ops: split.ops,
+          taxVault: split.taxVault,
+          destination: goal ? goal.id : "personal",
+          destinationLabel: goal
+            ? `Goal: ${goal.title}`
+            : "Personal Safe-to-Spend",
+        };
+
+        return {
+          ...prev,
+          personalBalance:
+            prev.personalBalance + (goal ? 0 : split.personal),
+          opsBalance: prev.opsBalance + split.ops,
+          taxVaultBalance: prev.taxVaultBalance + split.taxVault,
+          goals: goal
+            ? prev.goals.map((g) =>
+                g.id === goal.id
+                  ? { ...g, currentAmount: g.currentAmount + split.personal }
+                  : g
+              )
+            : prev.goals,
+          payoutHistory: [record, ...prev.payoutHistory].slice(0, 200),
+        };
+      });
+
+      return {
+        id: recordId,
+        createdAt,
+        incomeType: input.incomeType,
+        grossAmount: input.grossAmount,
+        directCosts,
+        personal: split.personal,
+        ops: split.ops,
+        taxVault: split.taxVault,
+        destination: input.destination,
+        destinationLabel:
+          input.destination === "personal"
+            ? "Personal Safe-to-Spend"
+            : `Goal: ${input.destination}`,
+      };
+    },
+    []
+  );
+
+  const setCoachApiUrl = useCallback((url: string) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, coachApiUrl: url.trim() },
+    }));
+  }, []);
+
+  const replaceState = useCallback((next: AppState) => {
+    setState(normalizeState(next));
+  }, []);
+
   const value = useMemo(
     () => ({
       ready,
       state,
       completeOnboarding,
+      addGoal,
+      addHabit,
       addToGoal,
       updateGoal,
       toggleHabit,
+      applyPayout,
+      setCoachApiUrl,
+      replaceState,
     }),
-    [ready, state, completeOnboarding, addToGoal, updateGoal, toggleHabit]
+    [
+      ready,
+      state,
+      completeOnboarding,
+      addGoal,
+      addHabit,
+      addToGoal,
+      updateGoal,
+      toggleHabit,
+      applyPayout,
+      setCoachApiUrl,
+      replaceState,
+    ]
   );
 
   return (

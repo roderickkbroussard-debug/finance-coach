@@ -5,6 +5,11 @@ import { COACH_API_URL_KEY, STORAGE_KEY } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  backupFilename,
+  buildCsvFromRows,
+  rowsForCsvExport,
+} from "@/lib/backup";
+import {
   COACH_API_TOKEN_KEY,
   COACH_CLIENT_KEY_STORAGE,
   resolveCoachApiUrl,
@@ -65,7 +70,7 @@ export function SettingsDrawer({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${stateKey}-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = backupFilename(stateKey, "backup");
     a.click();
     URL.revokeObjectURL(url);
     setStatusMessage("Exported JSON backup.");
@@ -92,6 +97,7 @@ export function SettingsDrawer({
             : parsed;
         localStorage.setItem(stateKey, JSON.stringify(payload));
         setStatusMessage("Imported backup successfully.");
+        // Reload React store so Home / Split / Habits reflect the import immediately.
         onStateImported?.();
       } catch {
         setStatusMessage("Invalid JSON file. Nothing was overwritten.");
@@ -110,31 +116,19 @@ export function SettingsDrawer({
     }
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const rows = Array.isArray(parsed.payoutHistory)
-        ? (parsed.payoutHistory as Record<string, unknown>[])
-        : Array.isArray(parsed.goals)
-          ? (parsed.goals as Record<string, unknown>[])
-          : [];
+      const rows = rowsForCsvExport(parsed);
       if (rows.length === 0) {
         setStatusMessage("No records found to export as CSV.");
         return;
       }
-      const headers = Object.keys(rows[0]);
-      const escapeCsv = (val: unknown) =>
-        `"${String(val ?? "").replace(/"/g, '""')}"`;
-      const csvLines = [
-        headers.map(escapeCsv).join(","),
-        ...rows.map((row) =>
-          headers.map((h) => escapeCsv(row[h])).join(",")
-        ),
-      ];
-      const blob = new Blob([csvLines.join("\n")], {
+      const csv = buildCsvFromRows(rows);
+      const blob = new Blob([csv], {
         type: "text/csv;charset=utf-8;",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${stateKey}-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = backupFilename(stateKey, "ledger");
       a.click();
       URL.revokeObjectURL(url);
       setStatusMessage("Exported CSV.");
@@ -182,13 +176,14 @@ export function SettingsDrawer({
             </h3>
             <p className="text-sm text-muted">
               Leave blank to use the preview stub at <code>/api/coach</code>.
-              After <code>wrangler deploy</code>, paste the Worker URL here.
+              Live Worker (when available):{" "}
+              <code>https://financecoach-coach.romantic-roof.workers.dev</code>
             </p>
             <Input
               type="url"
               value={coachApiUrl}
               onChange={(e) => setCoachApiUrl(e.target.value)}
-              placeholder="https://financecoach-api.your-subdomain.workers.dev"
+              placeholder="https://financecoach-coach.romantic-roof.workers.dev"
             />
             <Input
               type="password"

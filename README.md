@@ -77,3 +77,5 @@ Expected JSON response: `{ "reply": "..." }` (or `{ "message": "..." }`).
 ## iOS app
 
 Open `FinanceCoach.xcodeproj` in Xcode 15+ (iOS 17+) and run on a simulator or device. Export JSON from the web app when you are ready to migrate data.
+
+See **[docs/ios-handoff.md](docs/ios-handoff.md)** for the `financecoach-v1` schema, Split math, Coach Worker contract, and remaining Mac-only items (StoreKit 2, Vision OCR, CloudKit).

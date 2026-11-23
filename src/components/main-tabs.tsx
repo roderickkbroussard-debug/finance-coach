@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Home,
   MessagesSquare,
+  Settings,
   SplitSquareHorizontal,
 } from "lucide-react";
 import { DashboardView } from "@/components/dashboard";
@@ -12,6 +13,7 @@ import { HabitsView } from "@/components/habits";
 import { CoachView } from "@/components/coach";
 import { SplitPayoutView } from "@/components/split-payout";
 import { SettingsDrawer } from "@/components/settings-drawer";
+import { STORAGE_KEY, useFinance } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -22,12 +24,29 @@ const tabs = [
 ] as const;
 
 export function MainTabs() {
+  const { reloadFromStorage } = useFinance();
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("home");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const Active = tabs.find((t) => t.id === tab)?.view ?? DashboardView;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
-      <SettingsDrawer />
+      <button
+        type="button"
+        onClick={() => setSettingsOpen(true)}
+        className="fixed right-3 top-3 z-40 rounded-full border border-line bg-canvas/95 p-2.5 text-moss-800 shadow-soft backdrop-blur sm:right-[max(0.75rem,calc(50%-20rem))]"
+        aria-label="Open settings"
+      >
+        <Settings className="h-5 w-5" />
+      </button>
+
+      <SettingsDrawer
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        stateKey={STORAGE_KEY}
+        onStateImported={reloadFromStorage}
+      />
+
       <main className="flex-1 px-4 pb-28 pt-14 sm:px-6">
         <Active />
       </main>

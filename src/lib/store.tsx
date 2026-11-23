@@ -25,6 +25,7 @@ import {
 } from "./types";
 
 export const STORAGE_KEY = "financecoach-v1";
+export const COACH_API_URL_KEY = "financecoach-api-url";
 
 type FinanceStore = {
   ready: boolean;
@@ -57,6 +58,7 @@ type FinanceStore = {
   }) => PayoutRecord | null;
   setCoachApiUrl: (url: string) => void;
   replaceState: (next: AppState) => void;
+  reloadFromStorage: () => void;
 };
 
 const FinanceContext = createContext<FinanceStore | null>(null);
@@ -77,7 +79,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(defaultState);
 
   useEffect(() => {
-    setState(loadState());
+    const loaded = loadState();
+    try {
+      const apiUrl = localStorage.getItem(COACH_API_URL_KEY)?.trim() ?? "";
+      if (apiUrl) {
+        loaded.settings.coachApiUrl = apiUrl;
+      }
+    } catch {
+      // ignore
+    }
+    setState(loaded);
     setReady(true);
   }, []);
 
@@ -274,14 +285,24 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   );
 
   const setCoachApiUrl = useCallback((url: string) => {
+    const trimmed = url.trim();
+    try {
+      localStorage.setItem(COACH_API_URL_KEY, trimmed);
+    } catch {
+      // ignore
+    }
     setState((prev) => ({
       ...prev,
-      settings: { ...prev.settings, coachApiUrl: url.trim() },
+      settings: { ...prev.settings, coachApiUrl: trimmed },
     }));
   }, []);
 
   const replaceState = useCallback((next: AppState) => {
     setState(normalizeState(next));
+  }, []);
+
+  const reloadFromStorage = useCallback(() => {
+    setState(loadState());
   }, []);
 
   const value = useMemo(
@@ -297,6 +318,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       applyPayout,
       setCoachApiUrl,
       replaceState,
+      reloadFromStorage,
     }),
     [
       ready,
@@ -310,6 +332,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       applyPayout,
       setCoachApiUrl,
       replaceState,
+      reloadFromStorage,
     ]
   );
 

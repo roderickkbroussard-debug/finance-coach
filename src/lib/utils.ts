@@ -72,10 +72,18 @@ function csvEscape(value: string): string {
   return value;
 }
 
-/** Prefer Settings URL, then build-time VITE_/NEXT_PUBLIC coach URL. */
-export function resolveCoachApiUrl(settingsUrl: string): string {
-  const fromSettings = settingsUrl.trim();
-  if (fromSettings) return fromSettings;
+/** Prefer Settings / financecoach-api-url, then build-time VITE_/NEXT_PUBLIC. */
+export function resolveCoachApiUrl(settingsUrl?: string): string {
+  const fromArg = settingsUrl?.trim() ?? "";
+  if (fromArg) return fromArg;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem("financecoach-api-url")?.trim() ?? "";
+      if (stored) return stored;
+    } catch {
+      // ignore
+    }
+  }
   return (
     process.env.NEXT_PUBLIC_COACH_API_URL?.trim() ||
     process.env.VITE_COACH_API_URL?.trim() ||

@@ -23,7 +23,7 @@ export function CoachView() {
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const apiUrl = resolveCoachApiUrl(state.settings.coachApiUrl);
+  const apiUrl = resolveCoachApiUrl(state.settings.coachApiUrl); // also checks financecoach-api-url
 
   useEffect(() => {
     setMessages([

@@ -22,14 +22,20 @@ npm run dev
 
 Open [http://localhost:3847](http://localhost:3847).
 
-Optional live coach Worker (falls back to local prompts when unset/offline):
+Coach defaults to the preview stub at `POST /api/coach` (CORS allowlist + optional
+`X-FinanceCoach-Key`). Offline/client fallback still applies if the request fails.
+
+Deploy the Cloudflare Worker when you have account auth:
 
 ```bash
-cp .env.example .env.local
-# set VITE_COACH_API_URL=https://your-worker.example.workers.dev
+cd workers/coach
+npx wrangler login
+npx wrangler secret put OPENAI_API_KEY
+npx wrangler secret put COACH_CLIENT_KEY
+npx wrangler deploy
 ```
 
-You can also paste the Worker URL in **Settings** (gear icon). Progress is stored in the browser under `financecoach-v1`.
+Then paste the Worker URL + client key in **Settings**. Progress is stored under `financecoach-v1`.
 
 ### Features
 

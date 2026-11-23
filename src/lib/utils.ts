@@ -72,7 +72,11 @@ function csvEscape(value: string): string {
   return value;
 }
 
-/** Prefer Settings / financecoach-api-url, then build-time VITE_/NEXT_PUBLIC. */
+/** @deprecated Prefer COACH_CLIENT_KEY_STORAGE / X-FinanceCoach-Key */
+export const COACH_API_TOKEN_KEY = "financecoach-api-token";
+export const COACH_CLIENT_KEY_STORAGE = "financecoach-client-key";
+
+/** Settings URL → localStorage → env → built-in `/api/coach` preview stub. */
 export function resolveCoachApiUrl(settingsUrl?: string): string {
   const fromArg = settingsUrl?.trim() ?? "";
   if (fromArg) return fromArg;
@@ -87,6 +91,19 @@ export function resolveCoachApiUrl(settingsUrl?: string): string {
   return (
     process.env.NEXT_PUBLIC_COACH_API_URL?.trim() ||
     process.env.VITE_COACH_API_URL?.trim() ||
-    ""
+    "/api/coach"
   );
+}
+
+export function resolveCoachClientKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return (
+      localStorage.getItem(COACH_CLIENT_KEY_STORAGE)?.trim() ||
+      localStorage.getItem(COACH_API_TOKEN_KEY)?.trim() ||
+      ""
+    );
+  } catch {
+    return "";
+  }
 }

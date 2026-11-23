@@ -4,7 +4,11 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { COACH_API_URL_KEY, STORAGE_KEY } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { resolveCoachApiUrl } from "@/lib/utils";
+import {
+  COACH_API_TOKEN_KEY,
+  COACH_CLIENT_KEY_STORAGE,
+  resolveCoachApiUrl,
+} from "@/lib/utils";
 
 export interface SettingsDrawerProps {
   isOpen: boolean;
@@ -22,14 +26,21 @@ export function SettingsDrawer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [coachApiUrl, setCoachApiUrl] = useState<string>("");
+  const [coachClientKey, setCoachClientKey] = useState<string>("");
 
   useEffect(() => {
     if (!isOpen) return;
     setStatusMessage(null);
     try {
       setCoachApiUrl(localStorage.getItem(COACH_API_URL_KEY) ?? "");
+      setCoachClientKey(
+        localStorage.getItem(COACH_CLIENT_KEY_STORAGE) ||
+          localStorage.getItem(COACH_API_TOKEN_KEY) ||
+          ""
+      );
     } catch {
       setCoachApiUrl("");
+      setCoachClientKey("");
     }
   }, [isOpen]);
 
@@ -135,7 +146,8 @@ export function SettingsDrawer({
   const handleSaveApiUrl = () => {
     try {
       localStorage.setItem(COACH_API_URL_KEY, coachApiUrl.trim());
-      setStatusMessage("Saved Coach endpoint URL.");
+      localStorage.setItem(COACH_CLIENT_KEY_STORAGE, coachClientKey.trim());
+      setStatusMessage("Saved Coach URL + X-FinanceCoach-Key.");
     } catch {
       setStatusMessage("Could not save endpoint URL.");
     }
@@ -168,18 +180,27 @@ export function SettingsDrawer({
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
               AI Coach Endpoint (Optional)
             </h3>
+            <p className="text-sm text-muted">
+              Leave blank to use the preview stub at <code>/api/coach</code>.
+              After <code>wrangler deploy</code>, paste the Worker URL here.
+            </p>
             <Input
               type="url"
               value={coachApiUrl}
               onChange={(e) => setCoachApiUrl(e.target.value)}
-              placeholder="https://your-worker.workers.dev"
+              placeholder="https://financecoach-api.your-subdomain.workers.dev"
+            />
+            <Input
+              type="password"
+              value={coachClientKey}
+              onChange={(e) => setCoachClientKey(e.target.value)}
+              placeholder="X-FinanceCoach-Key (if COACH_CLIENT_KEY is set)"
+              autoComplete="off"
             />
             <Button variant="secondary" size="full" onClick={handleSaveApiUrl}>
               Save Endpoint
             </Button>
-            <p className="text-xs text-muted">
-              Active: {activeUrl || "local fallback only"}
-            </p>
+            <p className="text-xs text-muted">Active: {activeUrl}</p>
           </section>
 
           <section className="space-y-2">

@@ -8,7 +8,11 @@ import {
   buildAnonymizedSummary,
   localCoachReply,
 } from "@/lib/types";
-import { cn, resolveCoachApiUrl } from "@/lib/utils";
+import {
+  cn,
+  resolveCoachClientKey,
+  resolveCoachApiUrl,
+} from "@/lib/utils";
 
 type ChatMessage = {
   id: string;
@@ -63,12 +67,18 @@ export function CoachView() {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12000);
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        const clientKey = resolveCoachClientKey();
+        if (clientKey) headers["X-FinanceCoach-Key"] = clientKey;
         const res = await fetch(apiUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             question: trimmed,
             summary,
+            snapshot: summary,
           }),
           signal: controller.signal,
         });
@@ -111,9 +121,8 @@ export function CoachView() {
       <header>
         <h1 className="font-display text-3xl text-ink">Coach</h1>
         <p className="mt-1 text-sm text-muted">
-          {apiUrl
-            ? "Connected coach endpoint with local fallback."
-            : "Local coach (set a Worker URL in Settings for live AI)."}
+          Live endpoint: <span className="text-ink">{apiUrl}</span>
+          {" · "}falls back locally if offline.
         </p>
       </header>
 
@@ -132,6 +141,11 @@ export function CoachView() {
             {m.role === "coach" && m.source === "local" ? (
               <p className="mt-2 text-[11px] uppercase tracking-wide text-moss-800/70">
                 Offline / local fallback
+              </p>
+            ) : null}
+            {m.role === "coach" && m.source === "api" ? (
+              <p className="mt-2 text-[11px] uppercase tracking-wide text-moss-800/70">
+                Live API
               </p>
             ) : null}
           </div>
